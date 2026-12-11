@@ -152,6 +152,9 @@ type SpawnSpec struct {
 	// Env holds extra "KEY=VALUE" entries layered onto the process environment for
 	// this command (see ToolContext.Env). Empty still applies nonInteractiveEnv.
 	Env []string
+	// CommandSetup is the ToolContext.CommandSetup hook, carried through here
+	// because Manager.Spawn has no ToolContext; nil means no hook.
+	CommandSetup func(cmd *exec.Cmd) error
 }
 
 // nonInteractiveEnv are defaults every spawned shell gets, whether or not the
@@ -367,6 +370,14 @@ func (m *Manager) Spawn(spec SpawnSpec) (*Task, error) {
 	// before cancelling the root context, so this is the backstop for a task
 	// that slips past that sweep.
 	cmd.Cancel = func() error { return cancelGroup(cmd) }
+
+	if spec.CommandSetup != nil {
+		if err := spec.CommandSetup(cmd); err != nil {
+			_ = f.Close()
+			_ = os.Remove(outPath)
+			return nil, err
+		}
+	}
 
 	if err := cmd.Start(); err != nil {
 		_ = f.Close()

@@ -147,6 +147,13 @@ func runWithRipgrep(rg string, r ripgrepReq, tc *ToolContext) (Result, bool) {
 
 	cmd := exec.Command(rg, args...)
 	cmd.Dir = dir
+	// Fail closed: unlike an rg failure (which falls back to the Go walk), a hook
+	// error must end this call, never silently re-run the search outside the hook.
+	if tc != nil && tc.CommandSetup != nil {
+		if err := tc.CommandSetup(cmd); err != nil {
+			return Errorf("Error: command setup failed: " + err.Error()), true
+		}
+	}
 	out, err := cmd.Output()
 	if err != nil {
 		var ee *exec.ExitError

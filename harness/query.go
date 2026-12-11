@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"iter"
+	"os/exec"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -71,6 +72,10 @@ type QueryInput struct {
 	// non-interactive defaults (PAGER/GIT_PAGER/SYSTEMD_PAGER/DEBIAN_FRONTEND);
 	// see tool.ToolContext.Env.
 	BashEnv []string
+
+	// CommandSetup is the pre-Start hook copied into every tool.ToolContext; see
+	// tool.ToolContext.CommandSetup. Nil disables it.
+	CommandSetup func(cmd *exec.Cmd) error
 
 	// Permission policy.
 	PermissionMode     permission.Mode

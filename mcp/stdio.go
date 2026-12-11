@@ -30,11 +30,25 @@ func (s *stdioCloser) Close() error {
 // env holds extra environment variables (e.g. API tokens an MCP server needs)
 // applied on top of the parent process environment; pass nil for none.
 func NewStdioClient(ctx context.Context, server, command string, env map[string]string, args ...string) (*Client, error) {
+	return NewStdioClientSetup(ctx, server, command, env, nil, args...)
+}
+
+// NewStdioClientSetup is NewStdioClient with a pre-Start hook. setup runs after
+// the command and env are built but before Start; a non-nil error aborts the
+// spawn. The hook is invoked even when env is nil (the child would otherwise
+// inherit the parent environment), so a host that needs a restricted environment
+// must set cmd.Env itself.
+func NewStdioClientSetup(ctx context.Context, server, command string, env map[string]string, setup func(*exec.Cmd) error, args ...string) (*Client, error) {
 	cmd := exec.Command(command, args...)
 	if len(env) > 0 {
 		cmd.Env = os.Environ()
 		for k, v := range env {
 			cmd.Env = append(cmd.Env, k+"="+v)
+		}
+	}
+	if setup != nil {
+		if err := setup(cmd); err != nil {
+			return nil, err
 		}
 	}
 	stdin, err := cmd.StdinPipe()

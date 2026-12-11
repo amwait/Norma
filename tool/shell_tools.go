@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os/exec"
 	"regexp"
 	"time"
 
@@ -137,10 +138,11 @@ func NewShellOpen() CoreTool {
 		}
 		workDir := ""
 		var env []string
+		var setup func(*exec.Cmd) error
 		if tc != nil {
-			workDir, env = tc.WorkingDir, tc.Env
+			workDir, env, setup = tc.WorkingDir, tc.Env, tc.CommandSetup
 		}
-		s, err := m.openSession(a.Command, workDir, env, a.Rows, a.Cols, mode, pr)
+		s, err := m.openSession(a.Command, workDir, env, setup, a.Rows, a.Cols, mode, pr)
 		if err != nil {
 			return Errorf("开启会话失败: " + err.Error()), nil
 		}

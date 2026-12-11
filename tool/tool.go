@@ -8,6 +8,7 @@ package tool
 import (
 	"context"
 	"encoding/json"
+	"os/exec"
 
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/permission"
@@ -47,6 +48,12 @@ type ToolContext struct {
 	// DEBIAN_FRONTEND — see tool.nonInteractiveEnv), which override any value
 	// inherited for those four keys. Naming one here is how a host takes it back.
 	Env []string
+	// CommandSetup, when set, is called once before every subprocess Start that
+	// the model can influence. It may rewrite Path/Args/Env/SysProcAttr (e.g. to
+	// route through a launcher or shrink the environment). Returning an error
+	// fails that tool call — the hook is never silently skipped, including when
+	// cmd.Env is nil (inherit parent env); the host must then set Env explicitly.
+	CommandSetup func(cmd *exec.Cmd) error
 }
 
 func (tc *ToolContext) progress(msg string) {
