@@ -192,6 +192,12 @@ type Options struct {
 	// tool.ToolContext.CommandSetup.
 	CommandSetup func(cmd *exec.Cmd) error
 
+	// SweepProcessGroupOnExit, when true, kills every process still left in a
+	// command's process group once the command's leader has exited, before the
+	// tool call returns. Off by default so callers that rely on background
+	// children outliving the command keep that behavior.
+	SweepProcessGroupOnExit bool
+
 	// Transcript, when non-nil, persists the conversation to an append-only
 	// JSONL log so the session can be resumed (see Session.Resume). Subagents
 	// write their own sidechain files under the same store.
@@ -509,35 +515,36 @@ func (s *Session) Prompt(ctx context.Context, input string) iter.Seq2[harness.Ev
 		reminderExtra = s.opts.SystemReminderFunc()
 	}
 	in := harness.QueryInput{
-		Provider:           s.opts.Provider,
-		System:             s.system(),
-		DynamicBoundary:    s.opts.DynamicBoundary,
-		Messages:           s.messages,
-		SystemReminder:     buildSystemReminder(reminderExtra),
-		Tools:              s.registry,
-		DeferredTools:      s.opts.DeferredTools,
-		MaxTokens:          s.opts.MaxTokens,
-		Temperature:        s.opts.Temperature,
-		MaxTurns:           s.opts.MaxTurns,
-		MaxDuration:        s.opts.MaxDuration,
-		Settlement:         s.opts.Settlement,
-		MaxConcurrency:     s.opts.MaxConcurrency,
-		WorkingDir:         s.opts.WorkingDir,
-		Todos:              s.opts.Todos,
-		ToolOutputDir:      s.opts.ToolOutputDir,
-		MaxToolOutputChars: s.opts.MaxToolOutputChars,
-		Tasks:              s.tasks,
-		BashEnv:            s.opts.BashEnv,
-		CommandSetup:       s.opts.CommandSetup,
-		PermissionMode:     s.opts.PermissionMode,
-		Allowed:            s.opts.AllowedTools,
-		Disallowed:         s.opts.DisallowedTools,
-		CanUseTool:         s.opts.CanUseTool,
-		Hooks:              s.opts.Hooks,
-		Compactor:          s.compactor,
-		TokenBudget:        s.opts.TokenBudget,
-		EscalateMaxTokens:  s.opts.EscalateMaxTokens,
-		NonStreaming:       s.opts.NonStreaming,
+		Provider:                s.opts.Provider,
+		System:                  s.system(),
+		DynamicBoundary:         s.opts.DynamicBoundary,
+		Messages:                s.messages,
+		SystemReminder:          buildSystemReminder(reminderExtra),
+		Tools:                   s.registry,
+		DeferredTools:           s.opts.DeferredTools,
+		MaxTokens:               s.opts.MaxTokens,
+		Temperature:             s.opts.Temperature,
+		MaxTurns:                s.opts.MaxTurns,
+		MaxDuration:             s.opts.MaxDuration,
+		Settlement:              s.opts.Settlement,
+		MaxConcurrency:          s.opts.MaxConcurrency,
+		WorkingDir:              s.opts.WorkingDir,
+		Todos:                   s.opts.Todos,
+		ToolOutputDir:           s.opts.ToolOutputDir,
+		MaxToolOutputChars:      s.opts.MaxToolOutputChars,
+		Tasks:                   s.tasks,
+		BashEnv:                 s.opts.BashEnv,
+		CommandSetup:            s.opts.CommandSetup,
+		SweepProcessGroupOnExit: s.opts.SweepProcessGroupOnExit,
+		PermissionMode:          s.opts.PermissionMode,
+		Allowed:                 s.opts.AllowedTools,
+		Disallowed:              s.opts.DisallowedTools,
+		CanUseTool:              s.opts.CanUseTool,
+		Hooks:                   s.opts.Hooks,
+		Compactor:               s.compactor,
+		TokenBudget:             s.opts.TokenBudget,
+		EscalateMaxTokens:       s.opts.EscalateMaxTokens,
+		NonStreaming:            s.opts.NonStreaming,
 	}
 	if s.writer != nil {
 		in.Recorder = s.writer

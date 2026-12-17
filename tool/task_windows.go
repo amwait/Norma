@@ -36,3 +36,7 @@ func cancelGroup(cmd *exec.Cmd) error {
 	treeKill(cmd.Process)
 	return nil
 }
+
+// sweepGroup is a no-op on Windows: there are no POSIX process groups to
+// enumerate after the leader exits.
+func sweepGroup(p *os.Process) {}

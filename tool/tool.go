@@ -54,6 +54,10 @@ type ToolContext struct {
 	// fails that tool call — the hook is never silently skipped, including when
 	// cmd.Env is nil (inherit parent env); the host must then set Env explicitly.
 	CommandSetup func(cmd *exec.Cmd) error
+	// SweepGroupOnExit, when true, kills any processes still left in the
+	// command's process group after the command's leader exits, before the
+	// tool returns. Off by default to preserve the existing semantics.
+	SweepGroupOnExit bool
 }
 
 func (tc *ToolContext) progress(msg string) {

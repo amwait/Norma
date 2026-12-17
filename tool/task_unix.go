@@ -40,3 +40,16 @@ func cancelGroup(cmd *exec.Cmd) error {
 	}
 	return err
 }
+
+// sweepGroup kills every process still in the process group led by p, after the
+// leader has exited. The leader's pid doubles as the group id, so the group
+// handle stays valid as long as any member remains. ESRCH means the group is
+// already gone, which is the common case for a well-behaved command.
+func sweepGroup(p *os.Process) {
+	if p == nil {
+		return
+	}
+	if err := syscall.Kill(-p.Pid, syscall.SIGKILL); err != nil && err != syscall.ESRCH {
+		_ = p.Kill()
+	}
+}

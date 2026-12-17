@@ -77,6 +77,10 @@ type QueryInput struct {
 	// tool.ToolContext.CommandSetup. Nil disables it.
 	CommandSetup func(cmd *exec.Cmd) error
 
+	// SweepProcessGroupOnExit is copied into every tool.ToolContext; see
+	// tool.ToolContext.SweepGroupOnExit. False preserves the default semantics.
+	SweepProcessGroupOnExit bool
+
 	// Permission policy.
 	PermissionMode     permission.Mode
 	PermissionModeFunc func() permission.Mode

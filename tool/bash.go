@@ -116,7 +116,7 @@ func runBash(ctx context.Context, input json.RawMessage, tc *ToolContext) (Resul
 // runBashManaged runs the command through the task manager, supporting explicit
 // background launch and timeout auto-backgrounding.
 func runBashManaged(ctx context.Context, tc *ToolContext, command string, timeout time.Duration, explicitBG bool) (Result, error) {
-	spec := SpawnSpec{Command: command, Kind: KindBash, WorkingDir: tc.WorkingDir, Description: short(command), Env: tc.Env, CommandSetup: tc.CommandSetup}
+	spec := SpawnSpec{Command: command, Kind: KindBash, WorkingDir: tc.WorkingDir, Description: short(command), Env: tc.Env, CommandSetup: tc.CommandSetup, SweepGroupOnExit: tc.SweepGroupOnExit}
 
 	if explicitBG {
 		t, err := tc.Tasks.Spawn(spec)
@@ -209,6 +209,11 @@ func runBashSync(ctx context.Context, tc *ToolContext, command string, timeout t
 	cmd.Stdout = &buf
 	cmd.Stderr = &buf
 	err := cmd.Run()
+	// A normally-exiting shell does not take its background children with it;
+	// sweep the whole group before returning so nothing outlives the call.
+	if tc != nil && tc.SweepGroupOnExit {
+		sweepGroup(cmd.Process)
+	}
 
 	out := Capture(tc, buf.String())
 	if cctx.Err() == context.DeadlineExceeded {

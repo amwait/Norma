@@ -92,6 +92,7 @@ type Task struct {
 	notified     bool // completion already enqueued into pending
 	reason       string
 	cmd          *exec.Cmd
+	sweepGroup   bool          // kill leftover group members once the leader exits
 	done         chan struct{} // closed by watch when the process exits
 }
 
@@ -155,6 +156,9 @@ type SpawnSpec struct {
 	// CommandSetup is the ToolContext.CommandSetup hook, carried through here
 	// because Manager.Spawn has no ToolContext; nil means no hook.
 	CommandSetup func(cmd *exec.Cmd) error
+	// SweepGroupOnExit is the ToolContext.SweepGroupOnExit flag, carried here
+	// for the same reason as CommandSetup.
+	SweepGroupOnExit bool
 }
 
 // nonInteractiveEnv are defaults every spawned shell gets, whether or not the
@@ -394,6 +398,7 @@ func (m *Manager) Spawn(spec SpawnSpec) (*Task, error) {
 		StartTime:   time.Now(),
 		OutputPath:  outPath,
 		cmd:         cmd,
+		sweepGroup:  spec.SweepGroupOnExit,
 		done:        make(chan struct{}),
 	}
 	m.mu.Lock()
@@ -410,6 +415,12 @@ func (m *Manager) watch(t *Task, f *os.File) {
 	go m.watchSize(t, stop)
 
 	err := t.cmd.Wait()
+	// The leader is gone; anything still in its process group is a leftover the
+	// command did not wait for. Sweeping before close(t.done) guarantees no
+	// survivor outlives the tool result.
+	if t.sweepGroup {
+		sweepGroup(t.cmd.Process)
+	}
 	close(stop)
 	_ = f.Close()
 
